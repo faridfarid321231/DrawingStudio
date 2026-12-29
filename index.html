@@ -52,6 +52,38 @@ canvas {
   border-radius:5px;
   touch-action:none;
 }
+
+body.fullscreen header,
+body.fullscreen .toolbar {
+  display: none;
+}
+body.fullscreen #area {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  padding: 0;
+  background: white;
+}
+body.fullscreen canvas {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+}
+#exitFullscreen {
+  display: none;
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 1002;
+  background: #222;
+  color: white;
+}
+body.fullscreen #exitFullscreen {
+  display: block;
+}
+
 </style>
 </head>
 <body>
@@ -61,6 +93,7 @@ canvas {
 <div class="toolbar">
   <button id="pencil" class="active">✏️ Pensil</button>
   <button id="eraser">Penghapus</button>
+  <button onclick="enterFullscreen()">⛶ Layar penuh</button>
   <input type="color" id="color" value="#000000">
   <label>Ukuran</label>
   <input type="range" id="size" min="1" max="40" value="4">
@@ -77,6 +110,8 @@ canvas {
 <div id="area">
 <canvas id="canvas"></canvas>
 </div>
+
+<button id="exitFullscreen" onclick="exitFullscreen()">Selesai</button>
 
 <script>
 const canvas = document.getElementById("canvas");
@@ -105,6 +140,17 @@ function resizeCanvas() {
   if(old.width) ctx.drawImage(old,0,0,rect.width,rect.height);
 }
 setTimeout(resizeCanvas,100);
+
+
+function enterFullscreen() {
+  document.body.classList.add("fullscreen");
+  setTimeout(resizeCanvas, 100);
+}
+
+function exitFullscreen() {
+  document.body.classList.remove("fullscreen");
+  setTimeout(resizeCanvas, 100);
+}
 
 function saveHistory() {
   history.push(canvas.toDataURL());
