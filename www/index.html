@@ -1,0 +1,219 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Drawing Studio</title>
+<style>
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#eeeeee;
+  color:#222;
+}
+header {
+  background:#222;
+  color:white;
+  padding:15px;
+  text-align:center;
+  font-size:20px;
+}
+.toolbar {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+  padding:12px;
+  background:white;
+}
+button {
+  border:1px solid #ccc;
+  background:#f5f5f5;
+  border-radius:7px;
+  padding:10px 13px;
+  font-size:14px;
+}
+button.active { background:#222;color:white; }
+input[type=color] {
+  width:42px;height:38px;border:0;
+}
+input[type=range] { width:110px; }
+#area {
+  padding:10px;
+}
+canvas {
+  display:block;
+  width:100%;
+  height:65vh;
+  background:white;
+  border:1px solid #ccc;
+  border-radius:5px;
+  touch-action:none;
+}
+</style>
+</head>
+<body>
+
+<header>Drawing Studio</header>
+
+<div class="toolbar">
+  <button id="pencil" class="active">✏️ Pensil</button>
+  <button id="eraser">Penghapus</button>
+  <input type="color" id="color" value="#000000">
+  <label>Ukuran</label>
+  <input type="range" id="size" min="1" max="40" value="4">
+</div>
+
+<div class="toolbar">
+  <button onclick="undo()">↶ Undo</button>
+  <button onclick="clearCanvas()">Hapus</button>
+  <button onclick="saveImage()">Simpan PNG</button>
+  <button onclick="document.getElementById('file').click()">Buka Gambar</button>
+  <input type="file" id="file" accept="image/*" hidden>
+</div>
+
+<div id="area">
+<canvas id="canvas"></canvas>
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let drawing = false;
+let tool = "pencil";
+let history = [];
+let lastX = 0, lastY = 0;
+
+function resizeCanvas() {
+  const old = document.createElement("canvas");
+  old.width = canvas.width;
+  old.height = canvas.height;
+  old.getContext("2d").drawImage(canvas,0,0);
+
+  const rect = canvas.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = rect.width * ratio;
+  canvas.height = rect.height * ratio;
+
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  ctx.fillStyle = "white";
+  ctx.fillRect(0,0,rect.width,rect.height);
+
+  if(old.width) ctx.drawImage(old,0,0,rect.width,rect.height);
+}
+setTimeout(resizeCanvas,100);
+
+function saveHistory() {
+  history.push(canvas.toDataURL());
+  if(history.length > 30) history.shift();
+}
+
+function getPosition(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x:e.clientX-rect.left,
+    y:e.clientY-rect.top
+  };
+}
+
+canvas.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  saveHistory();
+  drawing=true;
+  canvas.setPointerCapture(e.pointerId);
+  const p=getPosition(e);
+  lastX=p.x;
+  lastY=p.y;
+
+  ctx.beginPath();
+  ctx.arc(lastX,lastY,
+    Math.max(1,Number(document.getElementById("size").value)/2),
+    0,Math.PI*2);
+  ctx.fillStyle=tool==="eraser"?"white":document.getElementById("color").value;
+  ctx.fill();
+});
+
+canvas.addEventListener("pointermove",e=>{
+  if(!drawing)return;
+  e.preventDefault();
+
+  const p=getPosition(e);
+  ctx.beginPath();
+  ctx.moveTo(lastX,lastY);
+  ctx.lineTo(p.x,p.y);
+  ctx.lineWidth=document.getElementById("size").value;
+  ctx.lineCap="round";
+  ctx.lineJoin="round";
+  ctx.strokeStyle=tool==="eraser"?"white":document.getElementById("color").value;
+  ctx.stroke();
+
+  lastX=p.x;
+  lastY=p.y;
+});
+
+function stopDrawing(){drawing=false;}
+canvas.addEventListener("pointerup",stopDrawing);
+canvas.addEventListener("pointercancel",stopDrawing);
+
+document.getElementById("pencil").onclick=()=>{
+  tool="pencil";
+  document.getElementById("pencil").classList.add("active");
+  document.getElementById("eraser").classList.remove("active");
+};
+
+document.getElementById("eraser").onclick=()=>{
+  tool="eraser";
+  document.getElementById("eraser").classList.add("active");
+  document.getElementById("pencil").classList.remove("active");
+};
+
+function undo(){
+  if(!history.length)return;
+  const img=new Image();
+  img.onload=()=>{
+    const rect=canvas.getBoundingClientRect();
+    ctx.clearRect(0,0,rect.width,rect.height);
+    ctx.drawImage(img,0,0,rect.width,rect.height);
+  };
+  img.src=history.pop();
+}
+
+function clearCanvas(){
+  saveHistory();
+  const rect=canvas.getBoundingClientRect();
+  ctx.fillStyle="white";
+  ctx.fillRect(0,0,rect.width,rect.height);
+}
+
+function saveImage(){
+  const link=document.createElement("a");
+  link.download="gambar-drawing-studio.png";
+  link.href=canvas.toDataURL("image/png");
+  link.click();
+}
+
+document.getElementById("file").onchange=e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  const img=new Image();
+  img.onload=()=>{
+    saveHistory();
+    const rect=canvas.getBoundingClientRect();
+    ctx.fillStyle="white";
+    ctx.fillRect(0,0,rect.width,rect.height);
+    const scale=Math.min(rect.width/img.width,rect.height/img.height);
+    const w=img.width*scale,h=img.height*scale;
+    ctx.drawImage(img,(rect.width-w)/2,(rect.height-h)/2,w,h);
+    URL.revokeObjectURL(img.src);
+  };
+  img.src=URL.createObjectURL(file);
+};
+
+window.addEventListener("resize",resizeCanvas);
+</script>
+</body>
+</html>
+
