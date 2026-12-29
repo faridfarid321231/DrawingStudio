@@ -84,7 +84,24 @@ body.fullscreen #exitFullscreen {
   display: block;
 }
 
-</style>
+
+body:not(.fullscreen) header,
+body:not(.fullscreen) .toolbar {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+body:not(.fullscreen) #area {
+  position: relative !important;
+  inset: auto !important;
+  z-index: auto !important;
+}
+
+body:not(.fullscreen) #exitFullscreen {
+  display: none !important;
+}
+\n</style>
 </head>
 <body>
 
